@@ -1,6 +1,6 @@
 # DocRawl Code Snapshot — v0.10.0
 
-> Auto-generated on 2026-11-24 20:05 UTC by `scripts/generate_snapshot.py`.
+> Auto-generated on 2026-12-01 02:57 UTC by `scripts/generate_snapshot.py`.
 > Use as reference for AI-assisted development sessions.
 
 ## Project Structure
@@ -5477,7 +5477,7 @@ fastapi>=0.165.0
 uvicorn[standard]>=0.54.0
 playwright>=1.65.2
 markdownify>=1.2.4
-httpx>=0.26.0
+httpx>=0.29.0
 pydantic>=2.14.4
 sse-starlette>=3.7.0
 beautifulsoup4>=4.15.0
