@@ -131,6 +131,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **fix(ci): pin scorecard-action back to v2.5.0 (v2.6.0 image is broken in GHCR)** ([#287](https://github.com/plater7/docrawl/pull/287))
 - **fix(deps): ignore scorecard-action 2.6.0 in Dependabot** ([#288](https://github.com/plater7/docrawl/pull/288))
 - **deps: update httpx requirement from >=0.26.0 to >=0.29.0** ([#289](https://github.com/plater7/docrawl/pull/289))
+- **deps: update sse-starlette requirement from >=3.7.0 to >=3.7.1** ([#290](https://github.com/plater7/docrawl/pull/290))
 
 ## [v0.9.99] - 2026-03-14
 
