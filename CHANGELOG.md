@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v1.0.1] - unreleased
+
+### Fixed
+- **fix(docker): install libatomic1 in base apt layer** ([#269](https://github.com/plater7/docrawl/pull/269)) — el build de la imagen moría en `playwright install-deps chromium` con playwright 1.65.x (`libatomic.so.1` ausente en `python:3.12.9-slim-bookworm`)
+- **Publish Docker Image: pin real de `docker/metadata-action` + verificación de release notes por REST** ([#232](https://github.com/plater7/docrawl/issues/232)) — la tag `v1.0.0` apuntaba a un SHA inexistente (`c299e40…`; el de `v5.6.1` es `369eb59…`) y el step "Verify release notes present" usaba `gh release view`, que falla sin repo git
+
 ### Security
 - Rutas de usuario (`output_path`, `state_file_path`) y la carga de `.job_state.json` ahora se canonicalizan con `os.path.realpath` y se valida la contención contra el data root vía `src.utils.safe_paths.resolve_under_root()` (CWE-22, CodeQL `py/path-injection`). Se rechazan paths hermanos con el mismo prefijo (`/data-backup`), traversal con `..` y symlinks que apuntan fuera del root. La comprobación se hace con `os.path.realpath(...)` + `startswith(root)` sobre el valor normalizado, que es la forma que CodeQL modela como `Path::SafeAccessCheck` (un wrapper como `os.path.normcase` rompe el modelo y la alerta persiste).
 

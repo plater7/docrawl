@@ -1,6 +1,6 @@
 # Project Status
 
-> DocRawl v0.10.0 -- Last updated: 2026-03-25
+> DocRawl v1.0.1 -- Last updated: 2026-12-06
 
 ## Current State
 
