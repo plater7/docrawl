@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **ci: scope docker-publish permissions for reusable call** ([#294](https://github.com/plater7/docrawl/pull/294))
 - **ci: keep the README badge colour when bumping the version** ([#295](https://github.com/plater7/docrawl/pull/295))
+- **fix(security): reject private sitemap URLs before fetching them** ([#300](https://github.com/plater7/docrawl/pull/300))
 
 ### Changed
 - **release: v1.0.1** ([#292](https://github.com/plater7/docrawl/pull/292)) — primera release que publica imagen a GHCR (`1.0.1`, `1.0`, `latest`)
