@@ -3,6 +3,7 @@
 import logging
 from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import urlparse
 
 import pytest
 from pydantic import ValidationError
@@ -280,7 +281,7 @@ class TestJobRequestValidation:
             pipeline_model="m",
             reasoning_model="m",
         )
-        assert "example.com" in str(req.url)
+        assert urlparse(str(req.url)).hostname == "example.com"
 
     def test_valid_https_url(self):
         """HTTPS URL should be accepted."""
@@ -290,7 +291,7 @@ class TestJobRequestValidation:
             pipeline_model="m",
             reasoning_model="m",
         )
-        assert "docs.example.com" in str(req.url)
+        assert urlparse(str(req.url)).hostname == "docs.example.com"
 
     def test_invalid_url_no_scheme(self):
         """URL without scheme should fail validation."""
