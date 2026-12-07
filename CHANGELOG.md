@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [v1.0.1] - 2026-12-07
 
+### Changed
+- **release: v1.0.1** ([#292](https://github.com/plater7/docrawl/pull/292)) — primera release que publica imagen a GHCR (`1.0.1`, `1.0`, `latest`)
+
 ### Fixed
 - **fix(docker): install libatomic1 in base apt layer** ([#269](https://github.com/plater7/docrawl/pull/269)) — el build de la imagen moría en `playwright install-deps chromium` con playwright 1.65.x (`libatomic.so.1` ausente en `python:3.12.9-slim-bookworm`)
 - **Publish Docker Image: pin real de `docker/metadata-action` + verificación de release notes por REST** ([#232](https://github.com/plater7/docrawl/issues/232)) — la tag `v1.0.0` apuntaba a un SHA inexistente (`c299e40…`; el de `v5.6.1` es `369eb59…`) y el step "Verify release notes present" usaba `gh release view`, que falla sin repo git
@@ -45,7 +48,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - pip-audit runs with `--strict` and no CVE suppressions (CVE-2026-4539 no longer applies: pygments >= 2.20.0)
 
 ---
-- **release: v1.0.1** ([#292](https://github.com/plater7/docrawl/pull/292))
 
 ## [v0.11.0] - unreleased
 
