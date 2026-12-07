@@ -1,25 +1,41 @@
 name: Publish Docker Image
 
-# Triggered when a GitHub Release is published — whether via the Release
-# workflow, the web UI, CLI, or API. Using `release: published` instead of
-# `workflow_run` avoids the Scorecard DangerousWorkflow pattern (workflow_run
-# + explicit ref checkout flagged when checkout is performed). With `release`,
-# github.sha points to the tagged ref and actions/checkout resolves it without
-# any user-controlled input.
+# Publishes ghcr.io/<owner>/docrawl for a semver tag.
 #
-# Note: unlike workflow_run, this trigger has no ordering guarantee relative
-# to the Release workflow. Both may run concurrently. The "Verify release
-# notes" step below acts as a gate: if the Release workflow hasn't populated
-# the release body yet (or failed to do so), this job aborts rather than
-# publishing a Docker image for an incomplete release.
+# Triggers:
+#   - `release: published` (web UI, `gh release create`, API). github.sha points to
+#     the tagged ref, so actions/checkout resolves it without user-controlled input;
+#     using `release` instead of `workflow_run` avoids the Scorecard
+#     DangerousWorkflow pattern (workflow_run + explicit ref checkout).
+#   - reusable call (`workflow_call`) from `update-docs-on-merge.yml`. REQUIRED:
+#     events created with GITHUB_TOKEN (the tag the bot pushes) do not start
+#     workflows, so `release: published` alone never fires on the automated path.
+#   - manual `workflow_dispatch` with an explicit tag, for backfill/republish.
+#
+# The "Verify release notes" step acts as a gate: if the release body is empty (the
+# Release workflow didn't run or failed) this job aborts rather than publishing an
+# image for an incomplete release. In the reusable path the Release job runs first,
+# so there is no race.
 on:
   release:
     types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        description: "Semver tag to publish (e.g. v1.0.1)"
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Semver tag to publish (e.g. v1.0.1)"
+        required: true
+        type: string
 
 concurrency:
   # cancel-in-progress: false — cancelling a mid-flight push would leave a
   # partial image in GHCR. Duplicate publishes for the same tag queue instead.
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ inputs.tag || github.ref }}
   cancel-in-progress: false
 
 permissions: read-all
@@ -32,12 +48,15 @@ jobs:
       contents: read
       packages: write
       id-token: write
+    env:
+      # Reusable calls and manual runs pass the tag in; release events take it from
+      # the ref that triggered the run.
+      TAG_NAME: ${{ inputs.tag || github.ref_name }}
 
     steps:
       - name: Verify release notes present
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG_NAME: ${{ github.ref_name }}
           GH_API: ${{ github.api_url }}
         run: |
           # gh release view requires a git context this job doesn't have (fails with
@@ -50,10 +69,10 @@ jobs:
           fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        # No explicit ref needed: on a release event, github.sha points to the
-        # tagged ref (commit SHA for lightweight tags, tag object SHA for
-        # annotated tags). actions/checkout resolves both correctly, checking
-        # out the tagged commit without any user-controlled input.
+        with:
+          # Explicit ref: in the reusable path the run's ref is the caller's branch,
+          # not the tag. On a release event it resolves to the tagged commit.
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
@@ -67,10 +86,8 @@ jobs:
 
       - name: Parse semver from tag
         id: semver
-        env:
-          # github.ref_name is the tag name (e.g. v0.9.10) — not user-controlled
-          # in a release event. Bound to env var to keep script safe.
-          TAG_NAME: ${{ github.ref_name }}
+        # TAG_NAME is a job-level env var (tag input or ref name), never a
+        # user-controlled expression interpolated into the script.
         run: |
           RAW="${TAG_NAME}"
           VERSION="${RAW#v}"                     # strip leading 'v' → 0.9.10

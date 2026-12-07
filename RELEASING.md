@@ -45,13 +45,23 @@ git commit -m "chore: bump version to vX.Y.Z"
 
 ## Step 5: Merge the PR
 
-When merged to `main`:
-- `update-docs-on-merge.yml` fires → updates README badge, CHANGELOG, pushes `vX.Y.Z` tag
+When merged to `main`, `update-docs-on-merge.yml` runs the whole chain:
+
+1. updates the README badge and the CHANGELOG entry,
+2. pushes the `vX.Y.Z` tag (only if `API_VERSION` is new),
+3. calls `release.yml` for that tag — stamps the CHANGELOG date and creates the Release,
+4. calls `docker-publish.yml` — publishes the image. It runs *after* the Release job, so
+   the "Verify release notes present" gate always sees a populated body.
+
+Do not rely on the tag push alone: events created with `GITHUB_TOKEN` do not start
+workflows, so `push: tags` never fires for the tag this workflow pushes. That is why the
+two workflows are invoked explicitly (this gap is what left `v1.0.0` without an image).
 
 ## Step 6: Close the milestone
 
 On GitHub → Milestones → close the `vX.Y.Z` milestone.
-`auto-tag.yml` verifies the tag exists (or pushes it if missing).
+`auto-tag.yml` only creates the tag if it is missing; it is a backfill helper, so if it is
+the one that pushed the tag, run the two workflows manually (see below).
 
 ## Step 7: Verify the release artifacts
 
@@ -61,6 +71,21 @@ On GitHub → Milestones → close the `vX.Y.Z` milestone.
   - `ghcr.io/plater7/docrawl:vX.Y.Z`
   - `ghcr.io/plater7/docrawl:latest`
 - [ ] Pull and run the published image: `docker run --rm ghcr.io/plater7/docrawl:vX.Y.Z`
+
+---
+
+## Backfill / republish a tag
+
+Both workflows take an explicit tag on a manual run, so a tag created outside the normal
+chain (or a release whose image never got published) can be fixed without moving tags:
+
+- **Release** → Actions → *Release* → Run workflow → tag `vX.Y.Z`
+  (stamps the CHANGELOG date, extracts the notes, creates or updates the Release)
+- **Image** → Actions → *Publish Docker Image* → Run workflow → tag `vX.Y.Z`
+  (requires the Release to exist with a non-empty body — that is the gate)
+
+Re-publishing an existing *release* does not re-trigger `docker-publish`: the workflow has
+no `release: edited` trigger. Use the manual run above instead.
 
 ---
 
