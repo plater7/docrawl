@@ -38,7 +38,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ inputs.tag || github.ref }}
   cancel-in-progress: false
 
-permissions: read-all
+# Explicit, not `read-all`: a reusable workflow's top-level permissions must be
+# satisfiable by the calling job, and `read-all` requests every read scope (actions,
+# checks, attestations, …). With a caller that grants only contents/packages/id-token,
+# `read-all` fails workflow validation ("The workflow is requesting …").
+permissions:
+  contents: read
 
 jobs:
   publish:
