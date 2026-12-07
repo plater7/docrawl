@@ -1,6 +1,6 @@
 # DocRawl Code Snapshot — v1.0.1
 
-> Auto-generated on 2026-12-07 03:51 UTC by `scripts/generate_snapshot.py`.
+> Auto-generated on 2026-12-07 03:59 UTC by `scripts/generate_snapshot.py`.
 > Use as reference for AI-assisted development sessions.
 
 ## Project Structure
