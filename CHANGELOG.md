@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **ci: keep the README badge colour when bumping the version** ([#295](https://github.com/plater7/docrawl/pull/295))
 - **fix(security): reject private sitemap URLs before fetching them** ([#300](https://github.com/plater7/docrawl/pull/300))
 - **test(security): assert on parsed URL components instead of substrings** ([#299](https://github.com/plater7/docrawl/pull/299))
+- **ci(deps): hash-pin pip installs with generated lock files** ([#296](https://github.com/plater7/docrawl/pull/296))
 
 ### Changed
 - **release: v1.0.1** ([#292](https://github.com/plater7/docrawl/pull/292)) — primera release que publica imagen a GHCR (`1.0.1`, `1.0`, `latest`)
