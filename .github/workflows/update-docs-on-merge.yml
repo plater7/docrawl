@@ -89,12 +89,13 @@ jobs:
       - name: Update README version badge
         run: |
           TAG="${{ steps.ver.outputs.api_version }}"
-          # Replace the semver inside the shields.io badge URL. The colour suffix is
-          # whatever the badge currently uses (-green today, -blue in older docs), so
-          # only the version is rewritten — the old pattern hardcoded "-blue" and
-          # therefore never matched (docrawl #292).
-          sed -i -E "s|(version-)v[0-9][0-9A-Za-z.+-]*|\\1${TAG}|g" README.md
-          grep -o "version-${TAG}-[a-z]*" README.md || echo "WARNING: badge pattern not found in README.md"
+          # Rewrite only the version in the shields.io badge URL; the colour suffix
+          # belongs to the URL and must survive. No backreference and no "-" in the
+          # character class: a greedy [0-9A-Za-z.+-]* swallowed "-green" and produced a
+          # colour-less badge when v1.0.1 shipped, and the old pattern hardcoded "-blue"
+          # so it never matched a "-green" badge at all.
+          sed -i -E "s|version-v[0-9][0-9A-Za-z.]*|version-${TAG}|g" README.md
+          grep -q "version-${TAG}-" README.md || { echo "::error::badge version not updated to ${TAG} in README.md"; exit 1; }
 
       - name: Update CHANGELOG
         env:
