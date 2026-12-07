@@ -115,7 +115,7 @@ async def lifespan(app: FastAPI):
 
 # ── App ───────────────────────────────────────────────────────────────────────
 
-API_VERSION = "0.10.0"
+API_VERSION = "1.0.1"
 
 app = FastAPI(title="Docrawl", version=API_VERSION, lifespan=lifespan)
 
