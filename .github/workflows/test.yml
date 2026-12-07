@@ -35,14 +35,16 @@ jobs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
       with:
         path: ~/.cache/pip
-        key: ${{ runner.os }}-pip-${{ hashFiles('requirements-dev.txt') }}
+        key: ${{ runner.os }}-pip-${{ hashFiles('requirements-dev.lock.txt') }}
         restore-keys: |
           ${{ runner.os }}-pip-
 
     - name: Install dependencies
       run: |
-        python -m pip install pip==26.2.1
-        pip install -r requirements-dev.txt
+        # Hash-pinned installs (Scorecard Pinned-Dependencies).
+        # Lock files are generated with: uv pip compile <in|txt> --universal --generate-hashes
+        python -m pip install --require-hashes -r requirements-pip.lock.txt
+        pip install --require-hashes -r requirements-dev.lock.txt
 
     - name: Install Playwright browsers
       run: playwright install --with-deps chromium

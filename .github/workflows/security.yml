@@ -30,9 +30,11 @@ jobs:
 
       - name: Install dependencies
         run: |
-          python -m pip install pip==26.2.1
-          pip install bandit==1.8.3 pip-audit==2.9.0
-          pip install -r requirements.txt
+          # Hash-pinned installs (Scorecard Pinned-Dependencies).
+          # Lock files are generated with: uv pip compile <in|txt> --universal --generate-hashes
+          python -m pip install --require-hashes -r requirements-pip.lock.txt
+          pip install --require-hashes -r requirements-security.lock.txt
+          pip install --require-hashes -r requirements.lock.txt
 
       - name: Bandit security scan
         run: bandit -r src/ -f json -o bandit-report.json -ll

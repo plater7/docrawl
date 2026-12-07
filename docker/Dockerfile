@@ -19,9 +19,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN groupadd -r docrawl && useradd -r -g docrawl -m -d /home/docrawl docrawl
 
 # Copy requirements first for better caching
-COPY requirements.txt .
-# pip-audit scans installed packages for known CVEs in CI (see security.yml); not hash verification
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt requirements.lock.txt ./
+# Hash-pinned install (Scorecard Pinned-Dependencies): every wheel/sdist is verified
+# against the digests in requirements.lock.txt. Regenerate with:
+#   uv pip compile requirements.txt --universal --generate-hashes -o requirements.lock.txt
+RUN pip install --no-cache-dir --require-hashes -r requirements.lock.txt
 
 # Install Playwright system dependencies
 RUN playwright install-deps chromium

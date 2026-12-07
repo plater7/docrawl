@@ -23,6 +23,29 @@ docker compose up --build
 pytest --cov=src --cov-report=term-missing
 ```
 
+### Dependencias y lock files
+
+`requirements*.txt` / `requirements-*.in` son la fuente de verdad (rangos y pins
+declarados). Los `requirements*.lock.txt` son el lock resuelto **con hashes** que
+usan CI y la imagen Docker: cada instalación corre con `pip install --require-hashes`,
+así ninguna rueda puede cambiar bajo nuestros pies (OpenSSF Scorecard
+`Pinned-Dependencies`).
+
+Después de tocar alguna dependencia, regenerá los lock files con
+[uv](https://docs.astral.sh/uv/):
+
+```bash
+uv pip compile requirements.txt            --universal --generate-hashes -o requirements.lock.txt
+uv pip compile requirements-dev.txt        --universal --generate-hashes -o requirements-dev.lock.txt
+uv pip compile requirements-lint.in        --universal --generate-hashes -o requirements-lint.lock.txt
+uv pip compile requirements-security.in    --universal --generate-hashes -o requirements-security.lock.txt
+uv pip compile requirements-fuzz.in        --universal --generate-hashes -o requirements-fuzz.lock.txt
+uv pip compile requirements-pip.in         --universal --generate-hashes -o requirements-pip.lock.txt
+```
+
+`--universal` resuelve para todas las plataformas y para Python 3.12/3.13, que es la
+matriz que corre CI. Si el lock queda desactualizado, el job falla al instalar.
+
 ### Pre-commit hooks
 
 El proyecto usa [pre-commit](https://pre-commit.com/) con `ruff` para linting y formato:
