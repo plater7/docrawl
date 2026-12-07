@@ -59,8 +59,7 @@ class TestHtmlToMarkdown:
         """Hyperlinks are converted to markdown link syntax."""
         html = '<a href="https://example.com">Click here</a>'
         result = html_to_markdown(html)
-        assert "https://example.com" in result
-        assert "Click here" in result
+        assert result == "[Click here](https://example.com)"
 
     def test_converts_code_inline(self):
         """Inline code converts to backtick markdown."""

@@ -12,6 +12,7 @@ Tests cover:
 
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
+from urllib.parse import urlparse
 
 from src.crawler.discovery import (
     normalize_url,
@@ -96,7 +97,7 @@ class TestSitemapParsing:
 
                     # Should fallback to base URL
                     assert len(result) >= 1
-                    assert "https://example.com/" in result
+                    assert any(u == "https://example.com/" for u in result)
 
     @pytest.mark.asyncio
     async def test_handles_invalid_xml_gracefully(self):
@@ -242,7 +243,7 @@ class TestStrategySelection:
 
                     # Should return base URL as minimum fallback
                     assert len(result) == 1
-                    assert "https://example.com/" in result
+                    assert result[0] == "https://example.com/"
 
     @pytest.mark.asyncio
     async def test_strategy_exceptions_dont_stop_discovery(self):
@@ -302,7 +303,7 @@ class TestEdgeCases:
 
                     # All results should be from example.com
                     for url in result:
-                        assert "example.com" in url
+                        assert urlparse(url).hostname == "example.com"
 
     @pytest.mark.asyncio
     async def test_results_are_sorted(self):
@@ -353,7 +354,9 @@ class TestIntegrationScenarios:
 
                     # Should get valid URLs
                     assert len(result) == 20
-                    assert all("docs.nvidia.com" in url for url in result)
+                    assert all(
+                        urlparse(url).hostname == "docs.nvidia.com" for url in result
+                    )
 
     @pytest.mark.asyncio
     async def test_small_docs_site_falls_through_to_nav(self):
