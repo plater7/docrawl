@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [v1.0.1] - unreleased
+## [v1.0.1] - 2026-12-07
 
 ### Fixed
 - **fix(docker): install libatomic1 in base apt layer** ([#269](https://github.com/plater7/docrawl/pull/269)) — el build de la imagen moría en `playwright install-deps chromium` con playwright 1.65.x (`libatomic.so.1` ausente en `python:3.12.9-slim-bookworm`)
