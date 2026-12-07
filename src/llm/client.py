@@ -79,7 +79,10 @@ async def get_available_models(provider: str = "ollama") -> list[dict[str, Any]]
     if cached is not None:
         models, ts = cached
         if now - ts < MODEL_CACHE_TTL:
-            logger.debug(f"Model cache hit for provider '{provider}'")
+            # provider is a query parameter: collapse line breaks before logging
+            # (CWE-117). Inline replace() keeps it visible to CodeQL's sanitizer.
+            safe_provider = provider.replace("\r", " ").replace("\n", " ")
+            logger.debug(f"Model cache hit for provider '{safe_provider}'")
             return models
 
     if provider == "ollama":

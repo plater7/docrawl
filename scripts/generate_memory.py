@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 import re
 import sys
 import tempfile
@@ -429,7 +430,11 @@ def check_stale() -> bool:
     if not match:
         return True
     old_hash = match.group(1)
-    tmp = Path(tempfile.mktemp(suffix=".md"))
+    # mkstemp, not the deprecated mktemp: the file is created atomically with a
+    # name nobody else can claim (CWE-377). The fd is unused, close it at once.
+    fd, tmp_name = tempfile.mkstemp(suffix=".md", prefix="docrawl-memory-")
+    os.close(fd)
+    tmp = Path(tmp_name)
     try:
         new_hash = generate(tmp)
         return old_hash != new_hash

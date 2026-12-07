@@ -163,7 +163,13 @@ class JobManager:
 
         task.add_done_callback(_on_done)
 
-        logger.info(f"Created job {job_id} for {request.url}")
+        # request.url comes straight from the client: collapse line breaks before
+        # logging, otherwise a crafted URL can forge extra log entries
+        # (CWE-117). The replace() calls stay inline on the tainted value on
+        # purpose — CodeQL only models X.replace("\n", ...) as the sanitizer for
+        # its log-injection query, a wrapper function would not register.
+        safe_url = str(request.url).replace("\r", " ").replace("\n", " ")
+        logger.info(f"Created job {job_id} for {safe_url}")
         return job
 
     def get_job(self, job_id: str) -> Job | None:
@@ -215,7 +221,9 @@ class JobManager:
                     "output_path": str(job.request.output_path),
                 },
             )
-            logger.info(f"Cancelled job {job_id}")
+            # job_id is a path parameter — same CWE-117 hardening as create_job.
+            safe_job_id = job_id.replace("\r", " ").replace("\n", " ")
+            logger.info(f"Cancelled job {safe_job_id}")
         return job
 
     def pause_job(self, job_id: str) -> "Job | None":
