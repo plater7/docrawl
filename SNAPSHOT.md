@@ -1,6 +1,6 @@
-# DocRawl Code Snapshot — v0.10.0
+# DocRawl Code Snapshot — v1.0.1
 
-> Auto-generated on 2026-12-01 02:58 UTC by `scripts/generate_snapshot.py`.
+> Auto-generated on 2026-12-07 00:05 UTC by `scripts/generate_snapshot.py`.
 > Use as reference for AI-assisted development sessions.
 
 ## Project Structure
@@ -3555,7 +3555,7 @@ async def lifespan(app: FastAPI):
 
 # ── App ───────────────────────────────────────────────────────────────────────
 
-API_VERSION = "0.10.0"
+API_VERSION = "1.0.1"
 
 app = FastAPI(title="Docrawl", version=API_VERSION, lifespan=lifespan)
 
