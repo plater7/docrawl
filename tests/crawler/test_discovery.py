@@ -658,3 +658,66 @@ class TestSitemapCache:
 
         # .gz URL should NOT be in cache
         assert cache.get(gz_url) is None
+
+
+class TestSitemapSsrf:
+    """Sitemap locations are chosen by the crawled site, so they must clear the
+    SSRF filter before the crawler fetches them (CWE-918)."""
+
+    @staticmethod
+    def _client(fetched: list, responses: dict):
+        """responses: {substring: (status, text)} — anything else 404s."""
+
+        async def fake_get(url, **kwargs):
+            fetched.append(url)
+            resp = MagicMock()
+            for key, (status, text) in responses.items():
+                if key in url:
+                    resp.status_code = status
+                    resp.text = text
+                    resp.content = text.encode()
+                    return resp
+            resp.status_code = 404
+            resp.text = ""
+            resp.content = b""
+            return resp
+
+        client = AsyncMock()
+        client.get = fake_get
+        client.__aenter__ = AsyncMock(return_value=client)
+        client.__aexit__ = AsyncMock(return_value=None)
+        return client
+
+    async def test_robots_declared_private_sitemap_is_not_fetched(self):
+        fetched: list[str] = []
+        client = self._client(
+            fetched,
+            {
+                "robots.txt": (
+                    200,
+                    "Sitemap: http://169.254.169.254/latest/meta-data/\n",
+                )
+            },
+        )
+
+        with patch("src.crawler.discovery.httpx.AsyncClient", return_value=client):
+            result = await try_sitemap("https://example.com/")
+
+        assert result == []
+        assert not any("169.254.169.254" in u for u in fetched)
+
+    async def test_nested_private_sitemap_is_not_fetched(self):
+        fetched: list[str] = []
+        index = (
+            '<?xml version="1.0"?>'
+            '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+            "<sitemap><loc>http://10.0.0.5/internal.xml</loc></sitemap>"
+            "</sitemapindex>"
+        )
+        client = self._client(fetched, {"sitemap.xml": (200, index)})
+
+        with patch("src.crawler.discovery.httpx.AsyncClient", return_value=client):
+            result = await try_sitemap("https://example.com/")
+
+        assert result == []
+        assert not any("10.0.0.5" in u for u in fetched)

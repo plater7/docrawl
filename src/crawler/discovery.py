@@ -382,6 +382,15 @@ async def try_sitemap(
     async def parse_sitemap_xml(url: str, client: httpx.AsyncClient) -> set[str]:
         """Parse a sitemap XML file with robust error handling."""
         urls: set[str] = set()
+        # Sitemap URLs are site-controlled, not ours: robots.txt can advertise
+        # "Sitemap: http://169.254.169.254/latest/meta-data/" and sitemap indexes
+        # can nest arbitrary children. Without this check the crawler fetches
+        # them, which is a server-side request forgery (CWE-918).
+        try:
+            validate_url_not_ssrf(url)
+        except ValueError as exc:
+            logger.warning(f"Sitemap URL blocked by SSRF policy: {exc}")
+            return urls
         is_gz = url.endswith(".gz")
 
         try:
