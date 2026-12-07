@@ -50,3 +50,16 @@ jobs:
 
       - name: Doc freshness check
         run: python scripts/check_doc_freshness.py
+
+      - name: Verify unit/integration marker selections
+        # Release checklist #208 §1.3: `pytest -m unit` and `pytest -m integration`
+        # must both select a non-empty set. Only collection here — no execution.
+        # pytest exits 5 when a selection collects nothing, which is the check.
+        run: |
+          for marker in unit integration; do
+            if ! pytest -m "$marker" --collect-only -q --no-cov; then
+              echo "::error::pytest -m $marker selected no tests"
+              exit 1
+            fi
+          done
+          echo "Both marker selections are non-empty"
