@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - pip-audit runs with `--strict` and no CVE suppressions (CVE-2026-4539 no longer applies: pygments >= 2.20.0)
 
 ---
+- **release: v1.0.1** ([#292](https://github.com/plater7/docrawl/pull/292))
 
 ## [v0.11.0] - unreleased
 
