@@ -1,6 +1,6 @@
 # DocRawl Code Snapshot — v1.0.1
 
-> Auto-generated on 2026-12-07 03:59 UTC by `scripts/generate_snapshot.py`.
+> Auto-generated on 2026-12-07 04:44 UTC by `scripts/generate_snapshot.py`.
 > Use as reference for AI-assisted development sessions.
 
 ## Project Structure
@@ -737,7 +737,7 @@ async def app_info() -> dict:
 
 ## `src/crawler/discovery.py`
 
-*File truncated: showing first 500 of 617 lines.*
+*File truncated: showing first 500 of 626 lines.*
 
 ```python
 """URL discovery: sitemap, nav parsing, recursive crawl."""
@@ -1124,6 +1124,15 @@ async def try_sitemap(
     async def parse_sitemap_xml(url: str, client: httpx.AsyncClient) -> set[str]:
         """Parse a sitemap XML file with robust error handling."""
         urls: set[str] = set()
+        # Sitemap URLs are site-controlled, not ours: robots.txt can advertise
+        # "Sitemap: http://169.254.169.254/latest/meta-data/" and sitemap indexes
+        # can nest arbitrary children. Without this check the crawler fetches
+        # them, which is a server-side request forgery (CWE-918).
+        try:
+            validate_url_not_ssrf(url)
+        except ValueError as exc:
+            logger.warning(f"Sitemap URL blocked by SSRF policy: {exc}")
+            return urls
         is_gz = url.endswith(".gz")
 
         try:
@@ -1231,15 +1240,6 @@ async def try_sitemap(
             response = await client.get(robots_url, timeout=5.0)
             if response.status_code == 200:
                 for line in response.text.split("\n"):
-                    if line.lower().startswith("sitemap:"):
-                        sitemap_url = line.split(":", 1)[1].strip()
-                        sitemap_urls.append(sitemap_url)
-        except Exception:
-            pass  # robots.txt is optional
-
-        # Parse all discovered sitemaps
-        for sitemap_url in sitemap_urls:
-            logger.debug(f"Parsing sitemap: {sitemap_url}")
 # ... truncated ...
 ```
 
