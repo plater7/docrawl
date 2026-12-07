@@ -14,6 +14,10 @@ name: Update Docs on PR Merge
 #   4. Commits and pushes the changes if anything changed
 #   5. If API_VERSION changed vs the last semver tag, pushes the new git tag
 #      pointing at the post-CHANGELOG commit (not the bare merge commit)
+#   6. Calls release.yml and then docker-publish.yml for that tag. Necessary
+#      because GitHub does not start workflows for events created with
+#      GITHUB_TOKEN: the `push: tags` trigger in release.yml never fired for a
+#      bot-pushed tag, so no Release and no Docker image were produced.
 
 on:
   pull_request:
@@ -34,6 +38,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+    outputs:
+      new_tag: ${{ steps.tag.outputs.new_tag }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -83,9 +89,12 @@ jobs:
       - name: Update README version badge
         run: |
           TAG="${{ steps.ver.outputs.api_version }}"
-          # Replace the semver in the shields.io badge URL
-          sed -i "s|version-v[0-9][0-9.a-z]*-blue|version-${TAG}-blue|g" README.md
-          echo "README badge → $TAG"
+          # Replace the semver inside the shields.io badge URL. The colour suffix is
+          # whatever the badge currently uses (-green today, -blue in older docs), so
+          # only the version is rewritten — the old pattern hardcoded "-blue" and
+          # therefore never matched (docrawl #292).
+          sed -i -E "s|(version-)v[0-9][0-9A-Za-z.+-]*|\\1${TAG}|g" README.md
+          grep -o "version-${TAG}-[a-z]*" README.md || echo "WARNING: badge pattern not found in README.md"
 
       - name: Update CHANGELOG
         env:
@@ -123,40 +132,46 @@ jobs:
               content = f.read()
 
           section_header = f"## [{version}]"
+          sub_header = f"### {sub}"
 
-          if section_header in content:
-              # Section exists — find or insert the right subsection
-              sub_header = f"### {sub}"
-              # Look for the subsection within this version's block
-              # (between this section header and the next ## header)
-              pattern = rf"({re.escape(section_header)}.*?)(### {sub}\n)(.*?)((?=\n## |\Z))"
-              m = re.search(pattern, content, re.DOTALL)
-              if m:
-                  # Subsection exists — append bullet after existing bullets
-                  insert_at = m.start(3) + len(m.group(3))
-                  content = content[:insert_at] + bullet + "\n" + content[insert_at:]
+          # Match the version header as a line of its own (a bare prefix match would
+          # also hit "[v1.0.10]"), then bound the edit to that section: from the
+          # header up to the next "## " heading. Without that bound the old regex ran
+          # past the end of the section and dropped the bullet into an unrelated
+          # version (docrawl #292: it landed after the v1.0.0 block).
+          hdr = re.search(rf"(?m)^{re.escape(section_header)}(?![\d.])", content)
+          if hdr:
+              start = hdr.start()
+              nxt = re.search(r"(?m)^## ", content[start + len(section_header):])
+              end = (start + len(section_header) + nxt.start()) if nxt else len(content)
+              original = content[start:end]
+
+              sub_pos = original.find(sub_header + "\n")
+              if sub_pos != -1:
+                  # Append after the last bullet of this subsection, before the next
+                  # "### " heading (or the end of the section).
+                  sub_start = sub_pos + len(sub_header) + 1
+                  rest = original[sub_start:]
+                  nxt_sub = re.search(r"(?m)^### ", rest)
+                  sub_end = sub_start + (nxt_sub.start() if nxt_sub else len(rest))
+                  body = original[:sub_end].rstrip("\n")
+                  after = original[sub_end:].strip("\n")
+                  block = body + "\n" + bullet + "\n\n" + (after + "\n" if after else "")
               else:
-                  # Subsection missing — insert it after the section header line
-                  insert_marker = section_header
-                  # Find end of section header line
-                  pos = content.index(insert_marker)
-                  eol = content.index("\n", pos) + 1
-                  new_block = f"\n### {sub}\n{bullet}\n"
-                  content = content[:eol] + new_block + content[eol:]
+                  # Subsection missing — insert it right after the section header line
+                  eol = original.find("\n") + 1
+                  block = original[:eol] + f"\n{sub_header}\n{bullet}\n" + original[eol:]
+
+              content = content[:start] + block + content[end:]
           else:
-              # Section missing entirely — insert after the first "---" separator
-              separator = "\n---\n"
-              insert_pos = content.find(separator)
-              if insert_pos == -1:
-                  insert_pos = content.index("\n## ")  # fallback: before first section
-              else:
-                  insert_pos += len(separator)
-
+              # Section missing entirely — insert above the first version section so it
+              # can never end up outside a block.
+              first = re.search(r"(?m)^## \[", content)
+              insert_pos = first.start() if first else len(content)
               new_section = (
-                  f"\n## [{version}] - unreleased\n\n"
+                  f"## [{version}] - unreleased\n\n"
                   f"### {sub}\n"
-                  f"{bullet}\n"
-                  f"\n---\n"
+                  f"{bullet}\n\n"
               )
               content = content[:insert_pos] + new_section + content[insert_pos:]
 
@@ -189,6 +204,7 @@ jobs:
         # Runs after the CHANGELOG commit so the tag points at the updated state,
         # not the bare merge commit. Replaces the former tag-on-pr-merge job in
         # auto-tag.yml which raced against this workflow.
+        id: tag
         run: |
           API_TAG="${{ steps.ver.outputs.api_version }}"
           if git ls-remote --tags origin "refs/tags/${API_TAG}" | grep -q .; then
@@ -197,4 +213,33 @@ jobs:
             git tag "${API_TAG}" "$(git rev-parse HEAD)"
             git push origin "${API_TAG}"
             echo "Pushed tag ${API_TAG} → $(git rev-parse HEAD)"
+            echo "new_tag=${API_TAG}" >> "$GITHUB_OUTPUT"
           fi
+
+  # ── Release + image publish ───────────────────────────────────────────────
+  # The tag above is pushed with GITHUB_TOKEN, and GitHub does not start workflows
+  # for events created with GITHUB_TOKEN: `push: tags` in release.yml never fired for
+  # a bot-pushed tag, so no Release and no Docker image were produced (this is what
+  # left v1.0.0 without an image, docrawl #232). Calling both workflows directly
+  # removes that dependency and fixes their ordering too — the image publish now runs
+  # after the release body exists, instead of racing it.
+  release:
+    needs: update-docs
+    if: needs.update-docs.outputs.new_tag != ''
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.update-docs.outputs.new_tag }}
+    permissions:
+      contents: write
+      id-token: write
+
+  publish-image:
+    needs: [update-docs, release]
+    if: needs.update-docs.outputs.new_tag != ''
+    uses: ./.github/workflows/docker-publish.yml
+    with:
+      tag: ${{ needs.update-docs.outputs.new_tag }}
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
