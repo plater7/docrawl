@@ -1,6 +1,6 @@
 # DocRawl Code Snapshot — v1.0.1
 
-> Auto-generated on 2026-12-07 04:44 UTC by `scripts/generate_snapshot.py`.
+> Auto-generated on 2026-12-07 04:45 UTC by `scripts/generate_snapshot.py`.
 > Use as reference for AI-assisted development sessions.
 
 ## Project Structure
@@ -1817,7 +1817,13 @@ class JobManager:
 
         task.add_done_callback(_on_done)
 
-        logger.info(f"Created job {job_id} for {request.url}")
+        # request.url comes straight from the client: collapse line breaks before
+        # logging, otherwise a crafted URL can forge extra log entries
+        # (CWE-117). The replace() calls stay inline on the tainted value on
+        # purpose — CodeQL only models X.replace("\n", ...) as the sanitizer for
+        # its log-injection query, a wrapper function would not register.
+        safe_url = str(request.url).replace("\r", " ").replace("\n", " ")
+        logger.info(f"Created job {job_id} for {safe_url}")
         return job
 
     def get_job(self, job_id: str) -> Job | None:
@@ -1869,7 +1875,9 @@ class JobManager:
                     "output_path": str(job.request.output_path),
                 },
             )
-            logger.info(f"Cancelled job {job_id}")
+            # job_id is a path parameter — same CWE-117 hardening as create_job.
+            safe_job_id = job_id.replace("\r", " ").replace("\n", " ")
+            logger.info(f"Cancelled job {safe_job_id}")
         return job
 
     def pause_job(self, job_id: str) -> "Job | None":
@@ -2823,7 +2831,7 @@ async def cleanup_markdown(markdown: str, model: str) -> str:
 
 ## `src/llm/client.py`
 
-*File truncated: showing first 500 of 525 lines.*
+*File truncated: showing first 500 of 528 lines.*
 
 ```python
 """LLM client supporting multiple providers: Ollama, OpenRouter, OpenCode."""
@@ -2907,7 +2915,10 @@ async def get_available_models(provider: str = "ollama") -> list[dict[str, Any]]
     if cached is not None:
         models, ts = cached
         if now - ts < MODEL_CACHE_TTL:
-            logger.debug(f"Model cache hit for provider '{provider}'")
+            # provider is a query parameter: collapse line breaks before logging
+            # (CWE-117). Inline replace() keeps it visible to CodeQL's sanitizer.
+            safe_provider = provider.replace("\r", " ").replace("\n", " ")
+            logger.debug(f"Model cache hit for provider '{safe_provider}'")
             return models
 
     if provider == "ollama":
@@ -3323,9 +3334,6 @@ async def _generate_llamacpp(
                 timeout=timeout,
             )
             response.raise_for_status()
-            data = response.json()
-            return data.get("choices", [{}])[0].get("message", {}).get("content", "")
-    except httpx.TimeoutException:
 # ... truncated ...
 ```
 
@@ -5523,9 +5531,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN groupadd -r docrawl && useradd -r -g docrawl -m -d /home/docrawl docrawl
 
 # Copy requirements first for better caching
-COPY requirements.txt .
-# pip-audit scans installed packages for known CVEs in CI (see security.yml); not hash verification
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt requirements.lock.txt ./
+# Hash-pinned install (Scorecard Pinned-Dependencies): every wheel/sdist is verified
+# against the digests in requirements.lock.txt. Regenerate with:
+#   uv pip compile requirements.txt --universal --generate-hashes -o requirements.lock.txt
+RUN pip install --no-cache-dir --require-hashes -r requirements.lock.txt
 
 # Install Playwright system dependencies
 RUN playwright install-deps chromium
