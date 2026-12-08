@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **docs: add the missing CHANGELOG bullets for #297 and #298** ([#301](https://github.com/plater7/docrawl/pull/301))
 - **deps: bump bandit from 1.8.3 to 1.9.4** ([#304](https://github.com/plater7/docrawl/pull/304))
 - **ci: bump softprops/action-gh-release from 3.0.4 to 3.0.5** ([#305](https://github.com/plater7/docrawl/pull/305))
+- **deps: bump pip from 26.2.1 to 26.3** ([#306](https://github.com/plater7/docrawl/pull/306))
 
 ### Changed
 - **release: v1.0.1** ([#292](https://github.com/plater7/docrawl/pull/292)) — primera release que publica imagen a GHCR (`1.0.1`, `1.0`, `latest`)
