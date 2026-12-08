@@ -97,7 +97,7 @@ Documentation
 
   README.md (15KB)
   ARCHITECTURE.md (19KB)
-  CHANGELOG.md (33KB)
+  CHANGELOG.md (34KB)
   CONTRIBUTING.md (4KB)
   SECURITY.md (2KB)
   LICENSE (1KB)
@@ -140,4 +140,4 @@ Approach & patterns
   Governance: Nebula for automation/monitoring, Claude Code for implementation, Notion for project planning
 
 ---
-<!-- content-hash: d50f63ffa294ef00203ab32215366e881d2d0019d58c0ec0c9355461c4e8c096 -->
+<!-- content-hash: 93cc34e8023fb5c93cf5dc14afc6879d937dbcc4728066e019df88d2212906d8 -->
