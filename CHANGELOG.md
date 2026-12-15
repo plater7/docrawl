@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **deps: bump pip-audit from 2.9.0 to 2.10.1** ([#303](https://github.com/plater7/docrawl/pull/303))
 - **ci: bump the codeql-action group with 4 updates** ([#309](https://github.com/plater7/docrawl/pull/309))
 - **deps: bump pip from 26.3 to 26.3.1** ([#311](https://github.com/plater7/docrawl/pull/311))
+- **deps: bump uvicorn from 0.55.0 to 0.56.0** ([#308](https://github.com/plater7/docrawl/pull/308))
 
 ### Changed
 - **release: v1.0.1** ([#292](https://github.com/plater7/docrawl/pull/292)) — primera release que publica imagen a GHCR (`1.0.1`, `1.0`, `latest`)
