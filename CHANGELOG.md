@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **ci: bump the codeql-action group with 4 updates** ([#313](https://github.com/plater7/docrawl/pull/313))
 - **ci: bump softprops/action-gh-release from 3.0.5 to 3.0.6** ([#315](https://github.com/plater7/docrawl/pull/315))
 - **deps: bump platformdirs from 4.14.9 to 4.16.0** ([#312](https://github.com/plater7/docrawl/pull/312))
+- **deps: bump pyparsing from 3.3.3 to 3.3.4** ([#316](https://github.com/plater7/docrawl/pull/316))
 
 ### Changed
 - **release: v1.0.1** ([#292](https://github.com/plater7/docrawl/pull/292)) — primera release que publica imagen a GHCR (`1.0.1`, `1.0`, `latest`)
