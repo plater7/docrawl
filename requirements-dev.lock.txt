@@ -575,9 +575,9 @@ lxml==6.2.1 \
     # via
     #   lxml-html-clean
     #   readability-lxml
-lxml-html-clean==0.4.7 \
-    --hash=sha256:840112c2c8a5698adf61adddc84dc978a882f4e0eb2e5639811559f9a96073e6 \
-    --hash=sha256:f93785f536c0a3fd595dabf9fc00aea2d1538ca7953227933576a3586f6f77e5
+lxml-html-clean==0.4.9 \
+    --hash=sha256:772de9c3cc2e6d4ae0e32268626f3021fa76851574bfcdd177cea652db5e780c \
+    --hash=sha256:e219e34ca97faa7e5e8d4931b3512912ae81a0f01d454e6252f6b27b98f250ed
     # via lxml
 markdownify==1.2.4 \
     --hash=sha256:3837f5eb4caa627473451f9ebb91e00d0f12120fc64d64246bea23934244bd01 \
