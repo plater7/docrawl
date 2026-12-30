@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **deps: bump pyyaml from 6.0.4 to 6.0.5** ([#314](https://github.com/plater7/docrawl/pull/314))
 - **deps: bump lxml-html-clean from 0.4.7 to 0.4.9** ([#317](https://github.com/plater7/docrawl/pull/317))
 - **ci: bump softprops/action-gh-release from 3.0.6 to 3.1.1** ([#318](https://github.com/plater7/docrawl/pull/318))
+- **deps: bump markdown-it-py from 4.3.0 to 4.4.0** ([#319](https://github.com/plater7/docrawl/pull/319))
 
 ### Changed
 - **release: v1.0.1** ([#292](https://github.com/plater7/docrawl/pull/292)) — primera release que publica imagen a GHCR (`1.0.1`, `1.0`, `latest`)
